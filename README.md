@@ -26,6 +26,9 @@ and your plan is remembered on that computer only.
 | List | Source |
 |---|---|
 | Central government | [DoPT gazetted holidays for 2027](https://www.staffnews.in/2026/07/list-of-holidays-for-the-year-2027-gazetted.html) |
+| Karnataka | [DPAR 12 HHL 2026](https://www.sarkarijobs.com/government-holidays/india-2027/karnataka/) |
+| Tamil Nadu | [G.O. (Ms.) No. 613](https://www.outlookmoney.com/news/tamil-nadu-holiday-list-2027-check-full-list-of-public-holidays-for-government-offices-banks) |
+| Telangana | [G.O. Rt. No. 1743](https://telanganatoday.com/here-is-the-government-holiday-list-for-2027) |
 | West Bengal | [Notification 4418-F(P2), List I](https://wbxpress.com/holiday-list-west-bengal-government-employees-2027/) |
 
 Eid, Bakrid and Muharram depend on the moon and can move by a day. Check your

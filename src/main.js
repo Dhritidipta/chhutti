@@ -34,7 +34,8 @@ function render() {
   breaks = plan.breaks;
 
   renderResult(plan.used);
-  $('breaks').replaceChildren(...breaks.map(renderBreak));
+  const bargain = bestBargain(breaks);
+  $('breaks').replaceChildren(...breaks.map((item) => renderBreak(item, item === bargain)));
   const leave = new Set(breaks.flatMap((b) => b.leave));
   // Redrawing replaces the clicked day, so remember where the keyboard was.
   const focused = document.activeElement?.dataset.day;
@@ -63,12 +64,20 @@ function renderResult(used) {
   }
 }
 
-function renderBreak(item) {
+/** The break that gives the most days off for each day of leave. */
+function bestBargain(all) {
+  const paid = all.filter((b) => b.leave.length);
+  if (paid.length < 2) return null;
+  return paid.reduce((best, b) => (b.days / b.leave.length > best.days / best.leave.length ? b : best));
+}
+
+function renderBreak(item, isBargain) {
   const button = make('button', { type: 'button', className: item.leave.length ? '' : 'free' },
     make('span', { className: 'days', text: item.days }),
     make('span', { className: 'visually-hidden', text: item.days === 1 ? 'day' : 'days' }),
     make('span', { className: 'when', text: item.from === item.to ? formatDay(item.from) : `${formatDay(item.from)} to ${formatDay(item.to)}` }),
-    make('span', { className: 'cost', text: item.leave.length ? `Leave: ${describeDays(item.leave).join(', ')}` : 'Free, no leave needed' }));
+    make('span', { className: 'cost', text: item.leave.length ? `Leave: ${describeDays(item.leave).join(', ')}` : 'Free, no leave needed' }),
+    ...(isBargain ? [make('span', { className: 'bargain', text: 'Best bargain' })] : []));
   button.title = 'Show in the calendar';
   button.addEventListener('click', () => {
     for (const cell of document.querySelectorAll('.chosen')) cell.classList.remove('chosen');

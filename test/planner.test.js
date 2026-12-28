@@ -105,3 +105,13 @@ test('the plan is as good as an exhaustive search on a small calendar', () => {
   const plan = planLeave({ ...year, from, to, leave: 3, holidays });
   assert.equal(score(plan.breaks.flatMap((b) => b.leave)), best);
 });
+
+test('every holiday list is in order, without repeats, and inside the year', () => {
+  for (const { label, holidays } of Object.values(LISTS)) {
+    const dates = holidays.map((h) => h.date);
+    assert.deepEqual(dates, [...new Set(dates)].sort(), label);
+    assert.ok(dates.every((date) => date.startsWith('2027-') && toIso(day(date)) === date), label);
+    // Every Indian office closes on the three national holidays.
+    for (const date of ['2027-01-26', '2027-08-15', '2027-10-02']) assert.ok(dates.includes(date), `${label} ${date}`);
+  }
+});
