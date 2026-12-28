@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Finds the best days to take leave around the holidays of 2027.">
+<title>Chhutti 2027</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f6b40e'/%3E%3Crect x='6' y='8' width='20' height='18' fill='%23fff'/%3E%3Crect x='6' y='8' width='20' height='6' fill='%23c4161c'/%3E%3Ccircle cx='20' cy='20' r='3' fill='%2306683d'/%3E%3C/svg%3E">
+<!-- styles -->
+</head>
+<body>
+<header class="masthead">
+  <h1><span lang="hi">छुट्टी</span> <span class="latin">Chhutti 2027</span></h1>
+  <form id="ask" class="ask">
+    I have <label><span class="visually-hidden">Days of leave</span><input id="leave" type="number" inputmode="numeric" min="0" max="45"></label>
+    days of leave. My office is closed on
+    <label><span class="visually-hidden">Weekends</span><select id="weekend"></select></label>
+    and follows the
+    <label><span class="visually-hidden">Holiday list</span><select id="list"></select></label>
+    holidays. I would like
+    <label><span class="visually-hidden">Kind of breaks</span><select id="style"></select></label>.
+  </form>
+</header>
+
+<main>
+  <section class="plan" aria-labelledby="result">
+    <h2 id="result" role="status"></h2>
+    <ol id="breaks" class="breaks"></ol>
+    <div class="actions">
+      <button id="copy" type="button">Copy leave request</button>
+      <button id="download" type="button">Add to my calendar</button>
+    </div>
+    <p id="note" class="note" role="status"></p>
+
+    <details>
+      <summary>Holidays my office gives</summary>
+      <p>Untick the ones your office works through.</p>
+      <ul id="holidays" class="holidays"></ul>
+      <form id="add" class="add">
+        <label>Add a day <input id="extra" type="date" required></label>
+        <button type="submit">Add</button>
+      </form>
+    </details>
+    <p id="source" class="source"></p>
+    <button id="reset" class="reset" type="button">Start again</button>
+  </section>
+
+  <section class="year" aria-label="Calendar for 2027">
+    <ul class="key">
+      <li><span class="swatch break"></span>Time off</li>
+      <li><span class="swatch leave"></span>Take leave</li>
+      <li><span class="swatch holiday"></span>Holiday</li>
+      <li><span class="swatch blocked"></span>Must work</li>
+    </ul>
+    <p class="hint">Click a working day once if you are taking it off for sure, twice if you must work that day.</p>
+    <div id="months" class="months"></div>
+  </section>
+</main>
+<!-- script -->
+</body>
+</html>
