@@ -5,19 +5,21 @@ import { describeDays, leaveRequest, toCalendarFile } from './export.js';
 import { LISTS, YEAR } from './holidays.js';
 import { STYLES, planLeave } from './planner.js';
 import { MAX_LEAVE, clean, cycleDay, holidaysOf, load, save } from './state.js';
+import { openStorage } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const FIRST = Math.max(toNumber(`${YEAR}-01-01`), today());
 const LAST = toNumber(`${YEAR}-12-31`);
 
-let state = load(localStorage);
+const storage = openStorage();
+let state = load(storage);
 let breaks = [];
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function update(changes) {
   state = clean({ ...state, ...changes });
-  save(localStorage, state);
+  save(storage, state);
   render();
 }
 
@@ -157,7 +159,7 @@ $('download').addEventListener('click', () => {
 });
 $('reset').addEventListener('click', () => {
   state = clean(null);
-  save(localStorage, state);
+  save(storage, state);
   fillControls();
   render();
 });
