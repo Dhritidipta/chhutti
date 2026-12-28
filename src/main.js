@@ -64,9 +64,10 @@ function renderResult(used) {
 function renderBreak(item) {
   const button = make('button', { type: 'button', className: item.leave.length ? '' : 'free' },
     make('span', { className: 'days', text: item.days }),
+    make('span', { className: 'visually-hidden', text: item.days === 1 ? 'day' : 'days' }),
     make('span', { className: 'when', text: item.from === item.to ? formatDay(item.from) : `${formatDay(item.from)} to ${formatDay(item.to)}` }),
     make('span', { className: 'cost', text: item.leave.length ? `Leave: ${describeDays(item.leave).join(', ')}` : 'Free, no leave needed' }));
-  button.setAttribute('aria-label', `${plural(item.days, 'day')}, ${button.children[1].textContent}. ${button.children[2].textContent}. Show in the calendar`);
+  button.title = 'Show in the calendar';
   button.addEventListener('click', () => {
     for (const cell of document.querySelectorAll('.chosen')) cell.classList.remove('chosen');
     for (let day = item.from; day <= item.to; day += 1) cellOf(day)?.classList.add('chosen');

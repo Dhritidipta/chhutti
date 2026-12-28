@@ -24,7 +24,7 @@
 
 <main>
   <section class="plan" aria-labelledby="result">
-    <h2 id="result" role="status"></h2>
+    <div role="status"><h2 id="result"></h2></div>
     <ol id="breaks" class="breaks"></ol>
     <div class="actions">
       <button id="copy" type="button">Copy leave request</button>
@@ -46,6 +46,7 @@
   </section>
 
   <section class="year" aria-label="Calendar for 2027">
+    <h2 class="visually-hidden">Calendar</h2>
     <ul class="key">
       <li><span class="swatch break"></span>Time off</li>
       <li><span class="swatch leave"></span>Take leave</li>
