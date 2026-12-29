@@ -5,7 +5,7 @@ Hindi word for time off.
 
 **[Open Chhutti](https://dhritidipta.github.io/chhutti/)**
 
-![A plan that turns 12 days of leave into 36 days off, marked on a wall calendar](docs/plan.jpg)
+![A plan for two people in Karnataka and West Bengal, marked on a wall calendar](docs/plan.jpg)
 
 ## What it is for
 
@@ -39,7 +39,10 @@ that browser and is sent nowhere.
 | List | Source |
 |---|---|
 | Central government | [DoPT gazetted holidays for 2027](https://www.staffnews.in/2026/07/list-of-holidays-for-the-year-2027-gazetted.html) |
+| Andhra Pradesh | [G.O. Rt. No. 2231](https://www.apteachers.in/2026/11/ap-holidays-list-2027-public-holidays.html) |
 | Karnataka | [DPAR 12 HHL 2026](https://www.sarkarijobs.com/government-holidays/india-2027/karnataka/) |
+| Kerala | [G.O. (P) No. 22/2026/GAD](https://www.key4comply.com/blogposts/official-government-of-kerala-public-holiday-list-2027) |
+| Maharashtra | [Sarvasu-1126/C.R.146/Japuk (29)](https://corridalegal.com/maharashtra-public-holidays-2027/) |
 | Tamil Nadu | [G.O. (Ms.) No. 613](https://www.outlookmoney.com/news/tamil-nadu-holiday-list-2027-check-full-list-of-public-holidays-for-government-offices-banks) |
 | Telangana | [G.O. Rt. No. 1743](https://telanganatoday.com/here-is-the-government-holiday-list-for-2027) |
 | West Bengal | [Notification 4418-F(P2), List I](https://wbxpress.com/holiday-list-west-bengal-government-employees-2027/) |
