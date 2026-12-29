@@ -3,16 +3,22 @@
 Finds the best days to take leave around the holidays of 2027. *Chhutti* is the
 Hindi word for time off.
 
+**[Open Chhutti](https://dhritidipta.github.io/chhutti/)**
+
 ![A plan that turns 12 days of leave into 36 days off, marked on a wall calendar](docs/plan.jpg)
 
-In 2027, three days of leave in March give nine days off, because Holi falls on a
+## What it is for
+
+A few days of leave go much further next to a holiday and a weekend, but finding
+those spots by hand means going through the whole calendar. In 2027, three days of leave in March give nine days off, because Holi falls on a
 Tuesday and Good Friday closes the same week. Chhutti looks through the whole
 year for chances like that and spends your leave on the best ones.
 
 ## Use it
 
-Open `chhutti.html` in a browser. There is nothing to install, it works offline,
-and your plan is remembered on that computer only.
+Open [the website](https://dhritidipta.github.io/chhutti/). For a copy that works offline, download
+`chhutti.html` from the [latest release](https://github.com/Dhritidipta/chhutti/releases/latest) and open it in a
+browser. Your plan stays in that browser and is sent nowhere.
 
 1. Fill in the sentence at the top: how much leave you have, which days your
    office is closed, whose holidays it follows and what kind of breaks you like.
@@ -55,11 +61,14 @@ Needs Node 22 or later.
 ```
 npm install
 npm test
-npm run build    # rebuilds chhutti.html from src/
+npm run build    # writes dist/index.html
 ```
 
-`chhutti.html` is committed so the app opens without a build. CI fails if it is
-out of date.
+## Releases
+
+Every push to `main` runs the tests and updates the website. To release, raise the version in
+`package.json` in your change. When that reaches `main`, GitHub makes the release with
+its notes and download. A version that is already out is never replaced.
 
 ## Licence
 
