@@ -1,116 +1,88 @@
+import { renderBreaks } from './breaks.js';
 import { renderYear } from './calendar.js';
-import { WEEKENDS, formatDay, isWeekend, toIso, toNumber, today } from './dates.js';
+import { WEEKENDS, toIso, toNumber, today } from './dates.js';
 import { make } from './dom.js';
-import { describeDays, leaveRequest, toCalendarFile } from './export.js';
+import { toCalendarFile } from './export.js';
 import { LISTS, YEAR } from './holidays.js';
-import { STYLES, planLeave } from './planner.js';
-import { MAX_LEAVE, clean, cycleDay, holidaysOf, load, save } from './state.js';
+import { makeInstallable } from './install.js';
+import { renderOffice } from './office.js';
+import { makePlan } from './plan.js';
+import { STYLES, costOfBreak } from './planner.js';
+import { MAX_LEAVE, clean, cycleDay, fromHash, load, officesOf, save, seenByPartner, toHash } from './state.js';
 import { openStorage } from './storage.js';
+import { headline, leaveRequest } from './words.js';
 
 const $ = (id) => document.getElementById(id);
-const FIRST = Math.max(toNumber(`${YEAR}-01-01`), today());
+/** Where links lead, also from a copy of the page saved to disk. */
+const WEBSITE = 'https://dhritidipta.github.io/chhutti/';
+const YEAR_START = toNumber(`${YEAR}-01-01`);
+const FIRST = Math.max(YEAR_START, today());
 const LAST = toNumber(`${YEAR}-12-31`);
+const HINT = 'Click a working day once if you are taking it off for sure, twice if you must work that day.';
+const HINT_FOR_PAST = ' Click the days of leave you have already had, so that they are counted.';
 
 const storage = openStorage();
-let state = load(storage);
-let breaks = [];
-
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const shared = fromHash(window.location.hash);
+let state = shared ?? load(storage);
+let plan = null;
 
 function update(changes) {
   state = clean({ ...state, ...changes });
   save(storage, state);
+  // From now on this is the plan kept here, not the one in the link that opened the page.
+  if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
   render();
 }
 
+/** Changes the office of the person planning (0) or of the one going along (1). */
+function updateOffice(index, changes) {
+  update(index ? { partner: { ...state.partner, ...changes } } : changes);
+}
+
 function render() {
-  const holidays = holidaysOf(state);
-  const fixed = new Set(state.fixed.map(toNumber));
-  const blocked = new Set(state.blocked.map(toNumber));
-  const plan = planLeave({
-    from: FIRST, to: LAST, leave: state.leave, holidays: new Set(holidays.keys()),
-    weekend: state.weekend, style: state.style, fixed, blocked,
+  plan = makePlan(state, FIRST, LAST);
+  const offices = officesOf(state);
+  const isPair = offices.length > 1;
+
+  $('result').textContent = headline(plan, offices.map(({ leave }) => leave));
+  $('breaks').replaceChildren(...renderBreaks(plan.breaks, showInCalendar));
+  keepingFocus(() => {
+    $('months').replaceChildren(...renderYear(plan, (day) => update(cycleDay(state, day, { isPast: day < FIRST }))));
+    renderOffices(offices);
   });
-  breaks = plan.breaks;
-
-  renderResult(plan.used);
-  const bargain = bestBargain(breaks);
-  $('breaks').replaceChildren(...breaks.map((item) => renderBreak(item, item === bargain)));
-  const leave = new Set(breaks.flatMap((b) => b.leave));
-  // Redrawing replaces the clicked day, so remember where the keyboard was.
-  const focused = document.activeElement?.dataset.day;
-  $('months').replaceChildren(...renderYear(
-    { holidays, weekend: state.weekend, leave, fixed, blocked, breaks, firstDay: FIRST },
-    (day) => update(cycleDay(state, day)),
-  ));
-  if (focused) document.querySelector(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
-  renderHolidayChoices();
-  $('source').textContent = `Dates come from ${LISTS[state.list].source}. Eid, Bakrid and Muharram can move by a day with the moon.`;
-  for (const id of ['copy', 'download']) $(id).disabled = leave.size === 0;
+  $('source').textContent = `Dates come from ${[...new Set(offices.map(({ list }) => LISTS[list].source))].join(' and ')}. Eid, Bakrid and Muharram can move by a day with the moon.`;
+  $('partner').hidden = !isPair;
+  $('key-theirs').hidden = !isPair;
+  $('link').textContent = isPair ? 'Copy a link for them' : 'Copy a link to this plan';
+  $('copy').disabled = !plan.breaks.some(({ leave }) => leave[0].length);
+  $('download').disabled = !plan.breaks.some(costOfBreak);
 }
 
-function renderResult(used) {
-  const paid = breaks.filter((b) => b.leave.length);
-  const days = paid.reduce((sum, b) => sum + b.days, 0);
-  if (used > state.leave) {
-    $('result').textContent = `You have marked ${plural(used, 'day')} off but have ${state.leave}. Unmark ${used - state.leave}.`;
-  } else if (!paid.length) {
-    $('result').textContent = breaks.length
-      ? `Without any leave you still get ${plural(breaks.length, 'long weekend')}.`
-      : 'No long weekends without taking some leave.';
-  } else {
-    const spare = state.leave - used;
-    $('result').textContent = `${plural(used, 'day')} of leave ${used === 1 ? 'becomes' : 'become'} ${days} days off${spare ? `, with ${spare} to spare` : ''}.`;
-  }
+/** Drawing again replaces whatever was pressed, so find its successor for the keyboard. */
+function keepingFocus(draw) {
+  const { day, date } = document.activeElement?.dataset ?? {};
+  const office = [...$('offices').children].findIndex((element) => element.contains(document.activeElement));
+  draw();
+  const next = day ? $('months').querySelector(`[data-day="${day}"]`)
+    : date ? $('offices').children[office]?.querySelector(`input[data-date="${date}"]`) : null;
+  next?.focus({ preventScroll: true });
 }
 
-/** The break that gives the most days off for each day of leave. */
-function bestBargain(all) {
-  const paid = all.filter((b) => b.leave.length);
-  if (paid.length < 2) return null;
-  return paid.reduce((best, b) => (b.days / b.leave.length > best.days / best.leave.length ? b : best));
-}
-
-function renderBreak(item, isBargain) {
-  const button = make('button', { type: 'button', className: item.leave.length ? '' : 'free' },
-    make('span', { className: 'days', text: item.days }),
-    make('span', { className: 'visually-hidden', text: item.days === 1 ? 'day' : 'days' }),
-    make('span', { className: 'when', text: item.from === item.to ? formatDay(item.from) : `${formatDay(item.from)} to ${formatDay(item.to)}` }),
-    make('span', { className: 'cost', text: item.leave.length ? `Leave: ${describeDays(item.leave).join(', ')}` : 'Free, no leave needed' }),
-    ...(isBargain ? [make('span', { className: 'bargain', text: 'Best bargain' })] : []));
-  button.title = 'Show in the calendar';
-  button.addEventListener('click', () => {
-    for (const cell of document.querySelectorAll('.chosen')) cell.classList.remove('chosen');
-    for (let day = item.from; day <= item.to; day += 1) cellOf(day)?.classList.add('chosen');
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cellOf(item.from)?.closest('.month').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-  });
-  return make('li', {}, button);
+function renderOffices(offices) {
+  const wasOpen = [...$('offices').children].map((details) => details.open);
+  const titles = ['Holidays my office gives', 'Holidays their office gives'];
+  $('offices').replaceChildren(...offices.map((office, i) => renderOffice(office, {
+    title: titles[i], isOpen: wasOpen[i] ?? false, onChange: (changes) => updateOffice(i, changes),
+  })));
 }
 
 const cellOf = (day) => document.querySelector(`[data-date="${toIso(day)}"]`);
 
-function renderHolidayChoices() {
-  const listed = LISTS[state.list].holidays.map((holiday) => ({ ...holiday, given: !state.skipped.includes(holiday.date) }));
-  const added = state.extra.map((date) => ({ date, name: 'Added by you', given: true, isExtra: true }));
-  const all = [...listed, ...added].sort((a, b) => a.date.localeCompare(b.date));
-  $('holidays').replaceChildren(...all.map(({ date, name, given, isExtra }) => {
-    const box = make('input', { type: 'checkbox', checked: given });
-    box.addEventListener('change', () => {
-      const list = isExtra ? 'extra' : 'skipped';
-      const without = state[list].filter((other) => other !== date);
-      update({ [list]: isExtra || box.checked ? without : [...without, date] });
-    });
-    const isLost = isWeekend(toNumber(date), state.weekend);
-    return make('li', {}, make('label', { className: isLost ? 'lost' : '' },
-      box, make('span', { text: formatDay(toNumber(date)) }), make('span', { text: isLost ? `${name} (on a weekend)` : name })));
-  }));
-}
-
-function fillSelect(id, options, key) {
-  $(id).append(...Object.entries(options).map(([value, { label }]) => make('option', { value, text: label })));
-  $(id).value = state[key];
-  $(id).addEventListener('change', () => update({ [key]: $(id).value }));
+function showInCalendar({ from, to }) {
+  for (const cell of document.querySelectorAll('.chosen')) cell.classList.remove('chosen');
+  for (let day = from; day <= to; day += 1) cellOf(day)?.classList.add('chosen');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cellOf(from)?.closest('.month').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
 }
 
 function say(message) {
@@ -125,52 +97,76 @@ function download(name, type, content) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-function fillControls() {
-  $('leave').value = state.leave;
-  $('weekend').value = state.weekend;
-  $('list').value = state.list;
-  $('style').value = state.style;
-}
-
-fillSelect('weekend', WEEKENDS, 'weekend');
-fillSelect('list', LISTS, 'list');
-fillSelect('style', STYLES, 'style');
-fillControls();
-
-$('ask').addEventListener('submit', (event) => event.preventDefault());
-$('leave').addEventListener('input', () => {
-  // Leave the field alone while it is empty or half typed.
-  if ($('leave').value !== '') update({ leave: Math.min(MAX_LEAVE, Math.max(0, Math.round($('leave').valueAsNumber))) });
-});
-$('leave').addEventListener('change', () => { $('leave').value = state.leave; });
-
-$('extra').min = `${YEAR}-01-01`;
-$('extra').max = `${YEAR}-12-31`;
-$('add').addEventListener('submit', (event) => {
-  event.preventDefault();
-  update({ extra: [...state.extra, $('extra').value] });
-  $('extra').value = '';
-});
-
-$('copy').addEventListener('click', async () => {
-  const message = leaveRequest(breaks, YEAR);
+async function copy(text, { fileName, done }) {
   try {
-    await navigator.clipboard.writeText(message);
-    say('Copied. Paste it to your manager.');
+    await navigator.clipboard.writeText(text);
+    say(done);
   } catch {
-    download('leave request.txt', 'text/plain', message);
+    download(fileName, 'text/plain', text);
     say('Could not reach the clipboard, so it was saved as a file.');
   }
-});
-$('download').addEventListener('click', () => {
-  download(`chhutti-${YEAR}.ics`, 'text/calendar', toCalendarFile(breaks));
-  say('Saved. Open the file to add your breaks to a calendar.');
-});
-$('reset').addEventListener('click', () => {
-  state = clean(null);
-  save(storage, state);
-  fillControls();
-  render();
-});
+}
 
+function fillSelect(id, options, onChange) {
+  $(id).append(...Object.entries(options).map(([value, { label }]) => make('option', { value, text: label })));
+  $(id).addEventListener('change', () => onChange($(id).value));
+}
+
+/** The three blanks about an office, whose ids start with `prefix`. */
+function bindOffice(prefix, index) {
+  fillSelect(`${prefix}weekend`, WEEKENDS, (weekend) => updateOffice(index, { weekend }));
+  fillSelect(`${prefix}list`, LISTS, (list) => updateOffice(index, { list }));
+  const leave = $(`${prefix}leave`);
+  leave.addEventListener('input', () => {
+    // Leave the field alone while it is empty or half typed.
+    if (leave.value !== '') updateOffice(index, { leave: Math.min(MAX_LEAVE, Math.max(0, Math.round(leave.valueAsNumber))) });
+  });
+  leave.addEventListener('change', () => { leave.value = officesOf(state)[index].leave; });
+}
+
+/** Puts the state into the sentence at the top. */
+function fillSentence() {
+  officesOf(state).forEach(({ leave, weekend, list }, i) => {
+    const prefix = i ? 'partner-' : '';
+    $(`${prefix}leave`).value = leave;
+    $(`${prefix}weekend`).value = weekend;
+    $(`${prefix}list`).value = list;
+  });
+  $('style').value = state.style;
+  $('company').value = state.partner ? 'together' : 'alone';
+}
+
+function bindControls() {
+  bindOffice('', 0);
+  bindOffice('partner-', 1);
+  fillSelect('style', STYLES, (style) => update({ style }));
+  $('company').addEventListener('change', () => {
+    update({ partner: $('company').value === 'together' ? {} : null });
+    fillSentence();
+  });
+  $('ask').addEventListener('submit', (event) => event.preventDefault());
+  $('copy').addEventListener('click', () => copy(leaveRequest(plan.breaks, YEAR), {
+    fileName: 'leave request.txt', done: 'Copied. Paste it to your manager.',
+  }));
+  $('link').addEventListener('click', () => copy(WEBSITE + toHash(seenByPartner(state)), {
+    fileName: 'link to our plan.txt',
+    done: state.partner ? 'Copied. It opens this plan from their side.' : 'Copied. Whoever opens it sees this plan.',
+  }));
+  $('download').addEventListener('click', () => {
+    download(`chhutti-${YEAR}.ics`, 'text/calendar', toCalendarFile(plan.breaks));
+    say('Saved. Open the file to add your breaks to a calendar.');
+  });
+  $('reset').addEventListener('click', () => {
+    update(clean(null));
+    fillSentence();
+  });
+}
+
+$('hint').textContent = FIRST > YEAR_START ? HINT + HINT_FOR_PAST : HINT;
+bindControls();
+fillSentence();
 render();
+if (shared) say('This plan came from a link. Your own is kept until you change something here.');
+// A link pasted into a page that is already open changes only the end of the address.
+window.addEventListener('hashchange', () => window.location.reload());
+makeInstallable();

@@ -1,6 +1,6 @@
 {
   "name": "chhutti",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Finds the best days to take leave around the holidays of 2027.",
   "license": "MIT",
   "private": true,

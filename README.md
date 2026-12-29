@@ -14,18 +14,25 @@ those spots by hand means going through the whole calendar. In 2027, three days 
 Tuesday and Good Friday closes the same week. Chhutti looks through the whole
 year for chances like that and spends your leave on the best ones.
 
+It also plans for two. Couples and friends whose offices close on different days
+get the breaks when both are off, and each spends leave only where they need it.
+
 ## Use it
 
-Open [the website](https://dhritidipta.github.io/chhutti/). For a copy that works offline, download
-`chhutti.html` from the [latest release](https://github.com/Dhritidipta/chhutti/releases/latest) and open it in a
-browser. Your plan stays in that browser and is sent nowhere.
+Open [the website](https://dhritidipta.github.io/chhutti/). Your browser can install it as an app, which then opens
+without a connection too. Or download `chhutti.html` from the
+[latest release](https://github.com/Dhritidipta/chhutti/releases/latest) and open it in a browser. Your plan stays in
+that browser and is sent nowhere.
 
 1. Fill in the sentence at the top: how much leave you have, which days your
    office is closed, whose holidays it follows and what kind of breaks you like.
+   Choose **together with someone** to add their leave, weekends and holidays.
 2. Under **Holidays my office gives**, untick the ones it works through.
 3. Click a working day once if you are taking it off for sure, or twice if you
-   must work that day. The plan is worked out again around it.
-4. Copy a ready-made leave request, or save the breaks as a calendar file.
+   must work that day. The plan is worked out again around it. During the year,
+   also click the days of leave you have already had, so that they are counted.
+4. Copy a ready-made leave request, save the breaks as a calendar file, or copy a
+   link. The link holds the whole plan and opens it from the other person's side.
 
 ## Holiday lists
 
@@ -50,9 +57,18 @@ it grows depends on the kind of breaks you asked for.
 
 The planner then lists every stretch that leave could turn into one unbroken
 break and picks the best set that fits your budget, using dynamic programming
-(weighted interval scheduling). The result is the true best under those rules,
+(weighted interval scheduling). For two people, each has their own budget. The result is the true best under those rules,
 not a guess, and the tests check it against an exhaustive search. Breaks are kept
 at least 12 days apart so they don't bunch up.
+
+| Part | Does |
+|---|---|
+| `src/holidays.js` | The lists |
+| `src/planner.js` | Finds the best breaks, for one person or two |
+| `src/state.js` | What you filled in: checking it, storing it, putting it in a link |
+| `src/plan.js` | Joins the two: from what you filled in to a plan |
+| `src/words.js`, `src/export.js` | A plan as sentences, a leave request and a calendar file |
+| `src/calendar.js`, `src/breaks.js`, `src/office.js` | The three parts of the page that are drawn again when the plan changes |
 
 ## Develop
 
