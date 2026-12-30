@@ -12,39 +12,61 @@ export const STYLES = {
 /** Working days to leave between two breaks, so the plan doesn't bunch up. */
 const DAYS_BETWEEN_BREAKS = 12;
 
+const isFree = (person, day) => person.holidays.has(day) || isWeekend(day, person.weekend);
+
+/**
+ * The days taken from a person's leave when they stay away on `days`, in order.
+ * Days that are free anyway cost nothing, unless the office has the "sandwich
+ * rule": then the free days between two days of leave are counted as well.
+ */
+export function chargedDays(person, days) {
+  const taken = [...days].filter((day) => !isFree(person, day)).sort((a, b) => a - b);
+  if (!person.sandwich) return taken;
+  return taken.flatMap((day, i) => {
+    const charged = [day];
+    if (i === taken.length - 1) return charged;
+    for (let next = day + 1; next < taken[i + 1]; next += 1) {
+      // They were at work in between, so these are two separate absences.
+      if (!isFree(person, next)) return [day];
+      charged.push(next);
+    }
+    return charged;
+  });
+}
+
 const sum = (numbers) => numbers.reduce((total, number) => total + number, 0);
 
 /**
  * Finds the best way for one person, or two together, to spend their leave
  * between `from` and `to` (inclusive). A day counts as off when everybody is off.
  *
- *   people    one or two of { leave, holidays, weekend }: the days of leave they
- *             have, a Set of day numbers that are off anyway, a key of WEEKENDS
+ *   people    one or two of { leave, holidays, weekend, sandwich }: the days of
+ *             leave they have, a Set of day numbers that are off anyway, a key of
+ *             WEEKENDS, and whether free days between two days of leave count
  *   style     a key of STYLES
  *   fixed     Set of days everybody takes off regardless. Whoever would work
  *             then uses leave, also for days before `from`
  *   blocked   Set of days that must stay working days
  *
  * Returns { breaks, used, spent }. Each break is { from, to, days, leave }, where
- * `leave` has a list of days for each person. `used` is how many days of leave
+ * `leave` has, for each person, the days taken from their leave. `used` is how many days of leave
  * each person takes in all, and `spent` how many of those were before `from`.
  */
 export function planLeave({ from, to, people, style, fixed = new Set(), blocked = new Set() }) {
   const { longest, worth } = STYLES[style];
-  const isFree = (person, day) => person.holidays.has(day) || isWeekend(day, person.weekend);
-  const costOf = (day) => people.map((person) => (isFree(person, day) ? 0 : 1));
   const isOff = (day) => fixed.has(day) || people.every((person) => isFree(person, day));
 
-  const countLeave = (days) => people.map((person) => days.filter((day) => !isFree(person, day)).length);
+  const countLeave = (days) => people.map((person) => chargedDays(person, days).length);
   const spent = countLeave([...fixed].filter((day) => day < from));
   const taken = countLeave([...fixed].filter((day) => day <= to));
   const budgets = people.map(({ leave }, i) => Math.max(0, leave - taken[i]));
 
   const candidates = findCandidates();
-  const chosen = chooseBest();
+  const planned = new Set(chooseBest().flatMap((candidate) => candidate.added));
+  const allLeave = new Set([...fixed, ...planned]);
   return {
-    breaks: describeBreaks(new Set(chosen.flatMap((candidate) => candidate.added))),
-    used: taken.map((days, i) => days + sum(chosen.map((candidate) => candidate.cost[i]))),
+    breaks: describeBreaks(),
+    used: countLeave([...allLeave].filter((day) => day <= to)),
     spent,
   };
 
@@ -61,6 +83,8 @@ export function planLeave({ from, to, people, style, fixed = new Set(), blocked 
   function candidatesFrom(start) {
     const found = [];
     const added = [];
+    const already = [...fixed].filter((day) => day >= start - longest && day <= start + 2 * longest);
+    const alreadyCosts = countLeave(already);
     let cost = people.map(() => 0);
     let alreadyWorth = 0;
     let run = 0;
@@ -70,10 +94,9 @@ export function planLeave({ from, to, people, style, fixed = new Set(), blocked 
       } else {
         alreadyWorth += worth(run);
         run = 0;
-        const price = costOf(end);
-        cost = cost.map((days, i) => days + price[i]);
-        if (blocked.has(end) || cost.some((days, i) => days > budgets[i])) break;
         added.push(end);
+        cost = countLeave([...already, ...added]).map((days, i) => days - alreadyCosts[i]);
+        if (blocked.has(end) || cost.some((days, i) => days > budgets[i])) break;
       }
       if (!added.length || isOff(end + 1)) continue;
       const gain = worth(end - start + 1) - alreadyWorth - worth(run);
@@ -125,14 +148,15 @@ export function planLeave({ from, to, people, style, fixed = new Set(), blocked 
   }
 
   /** All runs of three or more days off, whether or not they cost any leave. */
-  function describeBreaks(planned) {
+  function describeBreaks() {
+    const charged = people.map((person) => new Set(chargedDays(person, allLeave)));
     const runs = [];
     let run = null;
     for (let day = from; day <= to + 1; day += 1) {
       if (day <= to && (isOff(day) || planned.has(day))) {
         run ??= { from: day, to: day, leave: people.map(() => []) };
         run.to = day;
-        costOf(day).forEach((cost, i) => { if (cost) run.leave[i].push(day); });
+        charged.forEach((days, i) => { if (days.has(day)) run.leave[i].push(day); });
       } else if (run) {
         run.days = run.to - run.from + 1;
         if (run.days >= 3 || run.leave.some((days) => days.length)) runs.push(run);

@@ -14,6 +14,6 @@ export function makePlan(state, from, to) {
   const offices = officesOf(state).map((office) => ({ ...office, holidays: holidaysOf(office) }));
   const fixed = new Set(state.fixed.map(toNumber));
   const blocked = new Set(state.blocked.map(toNumber));
-  const people = offices.map(({ leave, weekend, holidays }) => ({ leave, weekend, holidays: new Set(holidays.keys()) }));
+  const people = offices.map(({ leave, weekend, sandwich, holidays }) => ({ leave, weekend, sandwich, holidays: new Set(holidays.keys()) }));
   return { ...planLeave({ from, to, people, style: state.style, fixed, blocked }), offices, fixed, blocked, firstDay: from };
 }

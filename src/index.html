@@ -18,7 +18,9 @@
     <label><span class="visually-hidden">Weekends</span><select id="weekend"></select></label>
     and follows the
     <label><span class="visually-hidden">Holiday list</span><select id="list"></select></label>
-    holidays. I would like
+    holidays. A weekend between two days of leave
+    <span class="with-mark"><label><span class="visually-hidden">Weekends between leave</span><select id="sandwich"></select></label>.</span>
+    I would like
     <span class="with-mark"><label><span class="visually-hidden">Kind of breaks</span><select id="style"></select></label>,</span>
     <span class="with-mark"><label><span class="visually-hidden">Who is going</span><select id="company">
       <option value="alone">on my own</option>
@@ -30,7 +32,8 @@
       <label><span class="visually-hidden">Their weekends</span><select id="partner-weekend"></select></label>
       and follow the
       <label><span class="visually-hidden">Their holiday list</span><select id="partner-list"></select></label>
-      holidays.
+      holidays. For them, a weekend in between
+      <span class="with-mark"><label><span class="visually-hidden">Weekends between their leave</span><select id="partner-sandwich"></select></label>.</span>
     </span>
   </form>
 </header>
@@ -57,6 +60,7 @@
       <li><span class="swatch break"></span>Time off</li>
       <li><span class="swatch leave"></span>Take leave</li>
       <li id="key-theirs" hidden><span class="swatch theirs"></span>Only they take leave</li>
+      <li id="key-counted" hidden><span class="swatch counted"></span>Free, but counts as leave</li>
       <li><span class="swatch holiday"></span>Holiday</li>
       <li><span class="swatch blocked"></span>Must work</li>
     </ul>

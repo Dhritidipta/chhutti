@@ -18,6 +18,8 @@ const WEBSITE = 'https://dhritidipta.github.io/chhutti/';
 const YEAR_START = toNumber(`${YEAR}-01-01`);
 const FIRST = Math.max(YEAR_START, today());
 const LAST = toNumber(`${YEAR}-12-31`);
+/** Many offices take a weekend between two days of leave from the leave too: the "sandwich rule". */
+const SANDWICH_RULES = { free: { label: 'is free' }, counts: { label: 'counts as leave too' } };
 const HINT = 'Click a working day once if you are taking it off for sure, twice if you must work that day.';
 const HINT_FOR_PAST = ' Click the days of leave you have already had, so that they are counted.';
 
@@ -52,6 +54,7 @@ function render() {
   });
   $('source').textContent = `Dates come from ${[...new Set(offices.map(({ list }) => LISTS[list].source))].join(' and ')}. Eid, Bakrid and Muharram can move by a day with the moon.`;
   $('partner').hidden = !isPair;
+  $('key-counted').hidden = !offices.some(({ sandwich }) => sandwich);
   $('key-theirs').hidden = !isPair;
   $('link').textContent = isPair ? 'Copy a link for them' : 'Copy a link to this plan';
   $('copy').disabled = !plan.breaks.some(({ leave }) => leave[0].length);
@@ -112,10 +115,11 @@ function fillSelect(id, options, onChange) {
   $(id).addEventListener('change', () => onChange($(id).value));
 }
 
-/** The three blanks about an office, whose ids start with `prefix`. */
+/** The four blanks about an office, whose ids start with `prefix`. */
 function bindOffice(prefix, index) {
   fillSelect(`${prefix}weekend`, WEEKENDS, (weekend) => updateOffice(index, { weekend }));
   fillSelect(`${prefix}list`, LISTS, (list) => updateOffice(index, { list }));
+  fillSelect(`${prefix}sandwich`, SANDWICH_RULES, (rule) => updateOffice(index, { sandwich: rule === 'counts' }));
   const leave = $(`${prefix}leave`);
   leave.addEventListener('input', () => {
     // Leave the field alone while it is empty or half typed.
@@ -126,11 +130,12 @@ function bindOffice(prefix, index) {
 
 /** Puts the state into the sentence at the top. */
 function fillSentence() {
-  officesOf(state).forEach(({ leave, weekend, list }, i) => {
+  officesOf(state).forEach(({ leave, weekend, list, sandwich }, i) => {
     const prefix = i ? 'partner-' : '';
     $(`${prefix}leave`).value = leave;
     $(`${prefix}weekend`).value = weekend;
     $(`${prefix}list`).value = list;
+    $(`${prefix}sandwich`).value = sandwich ? 'counts' : 'free';
   });
   $('style').value = state.style;
   $('company').value = state.partner ? 'together' : 'alone';

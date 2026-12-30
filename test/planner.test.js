@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isWeekend, toIso, toNumber, today, weekdayOf } from '../src/dates.js';
 import { LISTS } from '../src/holidays.js';
-import { STYLES, planLeave as planForAll } from '../src/planner.js';
+import { STYLES, chargedDays, planLeave as planForAll } from '../src/planner.js';
 
 /** Plans for one person, with the numbers taken out of their lists. */
-function planLeave({ leave, holidays, weekend, ...rest }) {
-  const { breaks, used, spent } = planForAll({ ...rest, people: [{ leave, holidays, weekend }] });
+function planLeave({ leave, holidays, weekend, sandwich, ...rest }) {
+  const { breaks, used, spent } = planForAll({ ...rest, people: [{ leave, holidays, weekend, sandwich }] });
   return { breaks: breaks.map((b) => ({ ...b, leave: b.leave[0] })), used: used[0], spent: spent[0] };
 }
 
@@ -74,42 +74,71 @@ test('longer trips really are longer', () => {
   assert.ok(longestBreak('mixed') > longestBreak('short'));
 });
 
-test('the plan is as good as an exhaustive search on a small calendar', () => {
-  const from = day('2027-03-01');
-  const to = day('2027-03-31');
-  const holidays = setOf('2027-03-10', '2027-03-23', '2027-03-26');
-  const { worth, longest } = STYLES.short;
-  const workdays = [];
-  for (let d = from; d <= to; d += 1) if (!holidays.has(d) && !isWeekend(d, 'both')) workdays.push(d);
+/** Every way to take at least one and at most `most` of these days off. */
+function* choicesOf(workdays, most) {
+  for (const [i, day] of workdays.entries()) {
+    yield [day];
+    if (most > 1) for (const rest of choicesOf(workdays.slice(i + 1), most - 1)) yield [day, ...rest];
+  }
+}
 
-  /** Total worth of a choice of leave days, or -1 if it breaks a rule of the planner. */
-  function score(leaveDays) {
-    const off = (d) => holidays.has(d) || isWeekend(d, 'both') || leaveDays.includes(d);
-    let total = 0;
-    let previousEnd = -Infinity;
-    for (let d = from; d <= to; d += 1) {
-      if (!off(d) || off(d - 1)) continue;
-      let end = d;
-      while (off(end + 1)) end += 1;
-      if (end > to) return -1;
-      if (leaveDays.some((x) => x >= d && x <= end)) {
-        if (end - d + 1 > longest || d < previousEnd + 12) return -1;
-        previousEnd = end;
+for (const sandwich of [false, true]) {
+  test(`the plan is as good as an exhaustive search on a small calendar${sandwich ? ', with the sandwich rule' : ''}`, () => {
+    const from = day('2027-03-01');
+    const to = day('2027-03-31');
+    const holidays = setOf('2027-03-10', '2027-03-23', '2027-03-26');
+    const leave = 4;
+    const person = { leave, holidays, weekend: 'both', sandwich };
+    const { worth, longest } = STYLES.short;
+    const workdays = [];
+    for (let d = from; d <= to; d += 1) if (!holidays.has(d) && !isWeekend(d, 'both')) workdays.push(d);
+
+    /** Total worth of a choice of leave days, or -1 if it breaks a rule of the planner. */
+    function score(leaveDays) {
+      const off = (d) => holidays.has(d) || isWeekend(d, 'both') || leaveDays.includes(d);
+      if (chargedDays(person, leaveDays).length > leave) return -1;
+      let total = 0;
+      let previousEnd = -Infinity;
+      for (let d = from; d <= to; d += 1) {
+        if (!off(d) || off(d - 1)) continue;
+        let end = d;
+        while (off(end + 1)) end += 1;
+        if (end > to) return -1;
+        if (leaveDays.some((x) => x >= d && x <= end)) {
+          if (end - d + 1 > longest || d < previousEnd + 12) return -1;
+          previousEnd = end;
+        }
+        total += worth(end - d + 1);
       }
-      total += worth(end - d + 1);
+      return total;
     }
-    return total;
-  }
 
-  let best = 0;
-  for (const a of workdays) {
-    for (const b of workdays) {
-      for (const c of workdays) if (a < b && b < c) best = Math.max(best, score([a, b, c]));
-      if (a < b) best = Math.max(best, score([a, b]));
+    let best = 0;
+    for (const choice of choicesOf(workdays, leave)) best = Math.max(best, score(choice));
+    const plan = planLeave({ ...year, from, to, leave, holidays, sandwich });
+    const taken = plan.breaks.flatMap((b) => b.leave).filter((d) => workdays.includes(d));
+    assert.equal(score(taken), best);
+  });
+}
+
+test('with the sandwich rule, free days between two days of leave count, and others do not', () => {
+  const person = { holidays: setOf('2027-03-23'), weekend: 'both', sandwich: true };
+  const charged = (...days) => chargedDays(person, days.map(day)).map((d) => toIso(d).slice(8));
+  // Friday 19 and Monday 22, with the holiday on Tuesday 23.
+  assert.deepEqual(charged('2027-03-19', '2027-03-22'), ['19', '20', '21', '22']);
+  assert.deepEqual(charged('2027-03-22', '2027-03-24'), ['22', '23', '24']);
+  assert.deepEqual(charged('2027-03-22'), ['22'], 'a weekend before the leave is free');
+  assert.deepEqual(charged('2027-03-18', '2027-03-22'), ['18', '22'], 'work on Friday keeps them apart');
+});
+
+test('with the sandwich rule no plan spends more than there is, and what it says adds up', () => {
+  for (const style of Object.keys(STYLES)) {
+    for (const leave of [1, 6, 15]) {
+      const { breaks, used } = planLeave({ ...year, style, leave, holidays: central, sandwich: true, fixed: setOf('2027-05-14') });
+      assert.ok(used <= leave);
+      assert.equal(breaks.flatMap((b) => b.leave).length, used);
     }
   }
-  const plan = planLeave({ ...year, from, to, leave: 3, holidays });
-  assert.equal(score(plan.breaks.flatMap((b) => b.leave)), best);
 });
 
 test('every holiday list is in order, without repeats, and inside the year', () => {

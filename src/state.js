@@ -9,6 +9,8 @@ const DEFAULT_OFFICE = {
   leave: 12,
   weekend: 'both',
   list: 'central',
+  /** Whether free days between two days of leave are taken from the leave as well. */
+  sandwich: false,
   /** Holidays from the list that this office does not give. */
   skipped: [],
   /** Days the office gives that are not on the list. */
@@ -26,6 +28,7 @@ function cleanOffice(raw) {
     leave: Math.min(MAX_LEAVE, Math.max(0, leave)),
     weekend: oneOf(WEEKENDS, raw.weekend, DEFAULT_OFFICE.weekend),
     list: oneOf(LISTS, raw.list, DEFAULT_OFFICE.list),
+    sandwich: raw.sandwich === true,
     skipped: dates(raw.skipped),
     extra: dates(raw.extra),
   };

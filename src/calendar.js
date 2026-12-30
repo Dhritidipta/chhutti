@@ -21,7 +21,11 @@ function describeDay(day, { offices, fixed, blocked, leave, firstDay }) {
   const reasons = offices.map(({ holidays, weekend }) => holidays.get(day)?.name ?? (isWeekend(day, weekend) ? 'weekend' : null));
   if (reasons.every(Boolean)) {
     const names = mergeNames(reasons.filter((reason) => reason !== 'weekend'));
-    return names ? { kind: 'holiday', words: names } : { kind: 'weekend', words: 'weekend' };
+    const counted = leave.has(day);
+    return {
+      kind: `${names ? 'holiday' : 'weekend'}${counted ? ' counted' : ''}`,
+      words: `${names || 'weekend'}${counted ? ', counts as leave' : ''}`,
+    };
   }
   const takers = reasons.map((reason) => !reason);
   const isTaken = fixed.has(day) || leave.has(day);
@@ -72,7 +76,7 @@ function renderMonth(month, info, onDay) {
 
 function renderDay(day, info, onDay) {
   const { kind, words } = describeDay(day, info);
-  const canChange = !['holiday', 'weekend'].includes(kind);
+  const canChange = !/^(holiday|weekend)/.test(kind);
   const mark = make(canChange ? 'button' : 'span', {
     className: `day ${kind}`, text: format(day, { day: 'numeric' }), title: words,
   });

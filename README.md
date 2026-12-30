@@ -14,6 +14,9 @@ those spots by hand means going through the whole calendar. In 2027, three days 
 Tuesday and Good Friday closes the same week. Chhutti looks through the whole
 year for chances like that and spends your leave on the best ones.
 
+Many offices have a "sandwich rule": take Friday and Monday off, and the weekend
+between them is taken from your leave as well. Chhutti can plan around that too.
+
 It also plans for two. Couples and friends whose offices close on different days
 get the breaks when both are off, and each spends leave only where they need it.
 
@@ -25,7 +28,8 @@ without a connection too. Or download `chhutti.html` from the
 that browser and is sent nowhere.
 
 1. Fill in the sentence at the top: how much leave you have, which days your
-   office is closed, whose holidays it follows and what kind of breaks you like.
+   office is closed, whose holidays it follows, whether a weekend between two days
+   of leave counts as leave, and what kind of breaks you like.
    Choose **together with someone** to add their leave, weekends and holidays.
 2. Under **Holidays my office gives**, untick the ones it works through.
 3. Click a working day once if you are taking it off for sure, or twice if you

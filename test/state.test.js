@@ -73,6 +73,12 @@ test('a day that is over was either leave or not', () => {
   assert.deepEqual(cycleDay(once, day('2027-02-03'), { isPast: true }), DEFAULTS);
 });
 
+test('the sandwich rule is off unless it was switched on, and travels in a link', () => {
+  assert.equal(clean({ sandwich: 'yes' }).sandwich, false);
+  const state = clean({ partner: { sandwich: true } });
+  assert.equal(fromHash(toHash(seenByPartner(state))).sandwich, true);
+});
+
 test('a link carries the whole plan, and for the other person it is turned round', () => {
   const state = clean({ leave: 9, list: 'karnataka', style: 'long', partner: { leave: 4, list: 'westBengal', extra: ['2027-07-01'] }, fixed: ['2027-05-18'] });
   assert.deepEqual(fromHash(toHash(state)), state);
